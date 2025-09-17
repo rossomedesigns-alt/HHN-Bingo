@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HHN BINGO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* Tailwind gray-900 */
+        }
+        .title {
+            font-family: 'Creepster', cursive;
+            color: #E53E3E; /* A blood-red color */
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        }
+        .bingo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px; /* Tailwind gap-2 */
+            max-width: 800px;
+            margin: auto;
+            padding: 8px;
+            position: relative;
+        }
+        .bingo-square {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-size: 0.75rem; /* Tailwind text-xs */
+            padding: 4px; /* Tailwind p-1 */
+            background-color: #374151; /* Tailwind gray-700 */
+            color: #F3F4F6; /* Tailwind gray-100 */
+            border: 2px solid #4B5563; /* Tailwind gray-600 */
+            border-radius: 0.5rem; /* Tailwind rounded-lg */
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+        .bingo-square:hover {
+            transform: scale(1.05);
+            border-color: #E53E3E;
+        }
+        .bingo-square.marked {
+            background-color: #E53E3E;
+            color: #111827;
+            transform: rotate(3deg) scale(0.95);
+            border-color: #F3F4F6;
+        }
+        .bingo-square.marked::after {
+            content: 'X';
+            position: absolute;
+            font-size: 5rem; /* Larger X */
+            font-weight: bold;
+            color: rgba(0, 0, 0, 0.25);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .bingo-square.free-space {
+            font-family: 'Creepster', cursive;
+            font-size: 1.5rem; /* Tailwind text-2xl */
+            letter-spacing: 2px;
+        }
+        #win-message {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Creepster', cursive;
+            font-size: 8rem;
+            color: #E53E3E;
+            text-shadow: 3px 3px 6px #000;
+            z-index: 10;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+        #win-message.show {
+            opacity: 1;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .controls select, .controls button {
+            background-color: #374151;
+            color: #F3F4F6;
+            border: 2px solid #4B5563;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        .controls select:hover, .controls button:hover {
+             border-color: #E53E3E;
+        }
+        .controls button {
+            background-color: #B91C1C;
+        }
+        .controls button:hover {
+            background-color: #991B1B;
+        }
+        .rules-box {
+            margin-top: 3rem;
+        }
+        /* Responsive font sizes */
+        @media (min-width: 640px) {
+            .bingo-square { font-size: 0.875rem; }
+        }
+        @media (min-width: 768px) {
+            .bingo-square { font-size: 1rem; }
+            .bingo-grid { gap: 16px; }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white p-4 sm:p-6 md:p-8">
+
+    <div class="container mx-auto max-w-4xl">
+        <h1 class="title text-5xl sm:text-6xl md:text-7xl text-center mb-6 md:mb-8">HHN BINGO</h1>
+
+        <div class="controls">
+            <label for="winCondition" class="font-semibold">Win Condition:</label>
+            <select id="winCondition">
+                <option value="across">Across</option>
+                <option value="down">Down</option>
+                <option value="x">X</option>
+                <option value="plus">Plus Sign</option>
+                <option value="border">Border</option>
+                <option value="all">All</option>
+            </select>
+            <button id="resetButton">New Board</button>
+        </div>
+
+        <div id="bingo-container" class="relative">
+            <div id="bingo-grid" class="bingo-grid">
+                <!-- Bingo squares will be generated by JavaScript -->
+            </div>
+            <div id="win-message">BINGO!</div>
+        </div>
+
+        <!-- Suggested Rules Section -->
+        <div class="rules-box max-w-lg mx-auto text-gray-200 mt-12 p-8 border border-gray-600 rounded-xl bg-gray-800 shadow-lg">
+            <h2 class="text-2xl font-bold text-center mb-4 text-white">Suggested Rules</h2>
+            <ol class="list-decimal list-inside space-y-2">
+                <li>Choose a desired "Round Finish" that everyone will do.</li>
+                <li>First person to see it, gets to claim it.</li>
+                <li>One witness must be present to verify sighting.</li>
+                <li>After 60 minutes, the same person may be claimed by someone else if seen again.</li>
+                <li>The person with the closest birthday to Halloween has final say in any dispute.</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM ELEMENTS ---
+        const grid = document.getElementById('bingo-grid');
+        const winConditionSelect = document.getElementById('winCondition');
+        const resetButton = document.getElementById('resetButton');
+        const winMessage = document.getElementById('win-message');
+        
+
+        // --- GAME STATE ---
+        let gameWon = false;
+        const topics = [
+            "Art the Clown Spotting",
+            "Vaping",
+            "Line Skippers",
+            "Disney Halloween Shirt",
+            "Person sitting on Curb",
+            "Clothing with Blood graphic",
+            "Bill and Ted Shirt",
+            "Child in Stroller",
+            "Spilled Drink",
+            "Argument",
+            "Bracelet Trading",
+            "Skeleton Boob Hands",
+            "Matching Couple",
+            "Full Costume",
+            "Mickey Ears",
+            "Tu Tu",
+            "Dog",
+            "Socks and Crocs",
+            "Single person in line",
+            "Person Wearing Animal Tail",
+            "Wolf Shirt",
+            "High Heels",
+            "Raining", // Added to make the list have at least 24 items
+            "Someone asks for directions" // Added to make the list have at least 24 items
+        ];
+
+        // --- WINNING COMBINATIONS (by index) ---
+        const winPatterns = {
+            across: [[0, 1, 2, 3, 4], [5, 6, 7, 8, 9], [10, 11, 12, 13, 14], [15, 16, 17, 18, 19], [20, 21, 22, 23, 24]],
+            down: [[0, 5, 10, 15, 20], [1, 6, 11, 16, 21], [2, 7, 12, 17, 22], [3, 8, 13, 18, 23], [4, 9, 14, 19, 24]],
+            x: [[0, 4, 6, 8, 12, 16, 18, 20, 24]],
+            plus: [[2, 7, 10, 11, 12, 13, 14, 17, 22]],
+            border: [[0, 1, 2, 3, 4, 9, 14, 19, 24, 23, 22, 21, 20, 15, 10, 5]],
+            all: [Array.from({ length: 25 }, (_, i) => i)]
+        };
+
+        // --- FUNCTIONS ---
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function generateBoard() {
+            gameWon = false;
+            grid.innerHTML = '';
+            winMessage.classList.remove('show');
+
+            const shuffledTopics = shuffle([...topics]);
+            const selectedTopics = shuffledTopics.slice(0, 24);
+            selectedTopics.splice(12, 0, "FREE SPACE");
+
+            selectedTopics.forEach((topic, index) => {
+                const square = document.createElement('div');
+                square.classList.add('bingo-square');
+                square.textContent = topic;
+                square.dataset.index = index;
+                if (index === 12) {
+                    square.classList.add('marked', 'free-space');
+                }
+                square.addEventListener('click', handleSquareClick);
+                grid.appendChild(square);
+            });
+        }
+
+        function handleSquareClick(event) {
+            if (gameWon) return;
+            const square = event.currentTarget;
+            if (!square.classList.contains('free-space')) {
+                 square.classList.toggle('marked');
+            }
+            checkWin();
+        }
+
+        function checkWin() {
+            if (gameWon) return;
+            const selectedPatternKey = winConditionSelect.value;
+            const patternsToCheck = winPatterns[selectedPatternKey];
+            const markedSquareIndexes = new Set(Array.from(document.querySelectorAll('.bingo-square.marked')).map(sq => parseInt(sq.dataset.index)));
+            for (const pattern of patternsToCheck) {
+                const isWin = pattern.every(index => markedSquareIndexes.has(index));
+                if (isWin) {
+                    triggerWin();
+                    break;
+                }
+            }
+        }
+
+        function triggerWin() {
+            gameWon = true;
+            winMessage.classList.add('show');
+            const duration = 3 * 1000, animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 100 };
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+            const interval = setInterval(() => {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) return clearInterval(interval);
+                const particleCount = 50 * (timeLeft / duration);
+                confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+                confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+            }, 250);
+        }
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', generateBoard);
+        resetButton.addEventListener('click', generateBoard);
+
+    </script>
+
+</body>
+</html>
